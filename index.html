@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>लाइव मंडी भाव ट्रैकर | Live Mandi Price Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Mandi Ticker -->
+  <div class="ticker-bar" aria-label="Live Mandi Highlights">
+    <div class="ticker-badge">
+      <span class="pulse-dot"></span>
+      <span data-i18n="liveTickerLabel">मंडी अपडेट</span>
+    </div>
+    <div class="ticker-track-wrap">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+  </div>
+
+  <!-- Main Header -->
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none">
+            <rect width="48" height="48" rx="12" fill="#14532d"/>
+            <path d="M24 38V14" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M24 22C18 22 14 18 14 12C20 12 24 16 24 22Z" fill="#4ade80"/>
+            <path d="M24 26C30 26 34 22 34 16C28 16 24 20 24 26Z" fill="#22c55e"/>
+            <path d="M24 32C18.5 32 15 28.5 15 23.5C20 23.5 24 27 24 32Z" fill="#86efac"/>
+            <circle cx="34" cy="34" r="7" fill="#f59e0b"/>
+            <path d="M31.5 34.5L33.2 36.2L36.8 32.3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" data-i18n="appTitle">लाइव मंडी भाव ट्रैकर</h1>
+          <p class="brand-subtitle" data-i18n="appSubtitle">किसान स्मार्ट पोर्टल • भाव, फसल डॉक्टर, खाद कैलकुलेटर और AI मित्र</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="lang-box">
+          <label for="languageSelect" class="sr-only">Language</label>
+          <span class="lang-icon">🌐</span>
+          <select id="languageSelect" title="Select Language (23 Languages)"></select>
+        </div>
+        <button id="openApiModalBtn" class="btn btn-outline-light" type="button">
+          <span>⚙️</span>
+          <span data-i18n="aiSettingsBtn">AI / लाइव सेटिंग</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="main-nav" aria-label="Primary Sections">
+    <div class="container nav-grid">
+      <button class="nav-tab active" data-tab="mandi" type="button">
+        <span class="tab-icon">📊</span>
+        <span data-i18n="tabMandi">लाइव मंडी भाव</span>
+      </button>
+      <button class="nav-tab" data-tab="doctor" type="button">
+        <span class="tab-icon">🩺</span>
+        <span data-i18n="tabDoctor">स्मार्ट फसल डॉक्टर</span>
+      </button>
+      <button class="nav-tab" data-tab="calculator" type="button">
+        <span class="tab-icon">🧮</span>
+        <span data-i18n="tabCalc">खाद व सिंचाई कैलकुलेटर</span>
+      </button>
+      <button class="nav-tab" data-tab="kisanai" type="button">
+        <span class="tab-icon">🤖</span>
+        <span data-i18n="tabAI">AI कृषि सलाहकार</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="container main-content">
+    <!-- Quick Stats Banner -->
+    <section class="stats-strip" aria-label="Portal Highlights">
+      <div class="stat-pill">
+        <span class="stat-num" id="statCropsCount">16+</span>
+        <span class="stat-text" data-i18n="statCrops">प्रमुख फसलें</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num">23</span>
+        <span class="stat-text" data-i18n="statLangs">भारतीय भाषाएँ + English</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-num" id="aiStatusBadge">Offline Ready</span>
+        <span class="stat-text" data-i18n="statMode">ऑफलाइन + लाइव लिंक मोड</span>
+      </div>
+    </section>
+
+    <!-- TAB 1: LIVE MANDI PRICE TRACKER -->
+    <section id="tab-mandi" class="tab-panel active">
+      <div class="card search-card">
+        <div class="card-header">
+          <div>
+            <h2 data-i18n="mandiHeading">आज का लाइव मंडी भाव खोजें</h2>
+            <p class="muted" data-i18n="mandiSubheading">फसल और राज्य/शहर का नाम डालें और ताज़ा भाव व आधिकारिक सोर्स लिंक देखें</p>
+          </div>
+          <span class="badge badge-green" id="lastUpdatedTime"></span>
+        </div>
+
+        <form id="mandiSearchForm" class="search-form">
+          <div class="form-group">
+            <label for="cropInput" data-i18n="labelCrop">फसल का नाम (Crop)</label>
+            <input type="text" id="cropInput" list="cropSuggestions" placeholder="जैसे: गेहूँ, प्याज, सोयाबीन, टमाटर..." required />
+            <datalist id="cropSuggestions"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="stateInput" data-i18n="labelState">राज्य (State)</label>
+            <input type="text" id="stateInput" list="stateSuggestions" placeholder="जैसे: मध्य प्रदेश, उत्तर प्रदेश, महाराष्ट्र..." />
+            <datalist id="stateSuggestions"></datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="cityInput" data-i18n="labelCity">मंडी / शहर (Mandi / City)</label>
+            <input type="text" id="cityInput" placeholder="जैसे: इंदौर, आजादपुर, नासिक, कानपुर..." />
+          </div>
+
+          <div class="form-group btn-align">
+            <button type="submit" class="btn btn-primary btn-block" id="searchMandiBtn">
+              <span>🔍</span>
+              <span data-i18n="btnSearchPrice">भाव देखें</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Chips -->
+        <div class="quick-chips">
+          <span class="chip-label" data-i18n="popularCrops">लोकप्रिय खोज:</span>
+          <button type="button" class="chip" data-crop="गेहूँ" data-state="मध्य प्रदेश" data-city="इंदौर">गेहूँ • इंदौर</button>
+          <button type="button" class="chip" data-crop="प्याज" data-state="महाराष्ट्र" data-city="लासलगांव (नासिक)">प्याज • नासिक</button>
+          <button type="button" class="chip" data-crop="धान" data-state="पंजाब" data-city="लुधियाना">धान • लुधियाना</button>
+          <button type="button" class="chip" data-crop="टमाटर" data-state="कर्नाटक" data-city="कोलार">टमाटर • कोलार</button>
+          <button type="button" class="chip" data-crop="सोयाबीन" data-state="मध्य प्रदेश" data-city="उज्जैन">सोयाबीन • उज्जैन</button>
+          <button type="button" class="chip" data-crop="सरसों" data-state="राजस्थान" data-city="जयपुर">सरसों • जयपुर</button>
+          <button type="button" class="chip" data-crop="आलू" data-state="उत्तर प्रदेश" data-city="आगरा">आलू • आगरा</button>
+        </div>
+      </div>
+
+      <!-- Result Showcase -->
+      <div id="mandiResultArea" class="mandi-result-grid"></div>
+
+      <!-- Watchlist Table -->
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h3 data-i18n="allMandisTitle">प्रमुख मंडियों के ताज़ा भाव (संदर्भ तालिका)</h3>
+            <p class="muted" data-i18n="allMandisSub">किसी भी फसल पर क्लिक करके उसका पूरा विश्लेषण और सोर्स लिंक देखें</p>
+          </div>
+          <select id="filterStateSelect" class="compact-select">
+            <option value="all">सभी राज्य (All States)</option>
+          </select>
+        </div>
+        <div class="table-responsive">
+          <table class="mandi-table">
+            <thead>
+              <tr>
+                <th data-i18n="colCrop">फसल</th>
+                <th data-i18n="colMandi">मंडी / राज्य</th>
+                <th data-i18n="colMin">न्यूनतम (₹/क्विं.)</th>
+                <th data-i18n="colMax">अधिकतम (₹/क्विं.)</th>
+                <th data-i18n="colModal">मॉडल भाव (₹/क्विं.)</th>
+                <th data-i18n="colTrend">बदलाव</th>
+                <th data-i18n="colAction">विवरण</th>
+              </tr>
+            </thead>
+            <tbody id="mandiTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SMART CROP SYMPTOM CHECKER -->
+    <section id="tab-doctor" class="tab-panel">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 data-i18n="doctorHeading">स्मार्ट फसल डॉक्टर (Crop Symptom Checker)</h2>
+              <p class="muted" data-i18n="doctorSubheading">पत्ती के रंग, धब्बों और लक्षणों को चुनकर तुरंत रोग पहचानें</p>
+            </div>
+            <span class="badge badge-amber">100% Offline JS</span>
+          </div>
+
+          <form id="doctorForm" class="stack-form">
+            <div class="form-group">
+              <label for="docCrop" data-i18n="docSelectCrop">1. फसल चुनें</label>
+              <select id="docCrop">
+                <option value="general">सभी मुख्य फसलें (सामान्य)</option>
+                <option value="wheat">गेहूँ (Wheat)</option>
+                <option value="rice">धान (Rice / Paddy)</option>
+                <option value="tomato">टमाटर / आलू (Tomato / Potato)</option>
+                <option value="cotton">कपास (Cotton)</option>
+                <option value="mustard">सरसों / दलहन (Mustard / Pulses)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label data-i18n="docSelectPart">2. प्रभावित हिस्सा चुनें</label>
+              <div class="radio-cards" id="partSelector">
+                <label class="radio-card active">
+                  <input type="radio" name="plantPart" value="leaf" checked />
+                  <span>🍃 पत्ती (Leaf)</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="plantPart" value="stem" />
+                  <span>🌿 तना/जड़ (Stem/Root)</span>
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="plantPart" value="fruit" />
+                  <span>🍅 फल/बाली (Fruit/Pod)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label data-i18n="docSelectColor">3. पत्ती का रंग या मुख्य धब्बा पहचानें</label>
+              <div class="symptom-grid" id="symptomColorGrid">
+                <label class="symptom-tile active">
+                  <input type="radio" name="symptomColor" value="yellow_uniform" checked />
+                  <span class="swatch swatch-yellow"></span>
+                  <span>पूरी पत्ती पीली पड़ना</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="rust_orange" />
+                  <span class="swatch swatch-rust"></span>
+                  <span>नारंगी / भूरे रतुआ धब्बे</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="black_brown_spots" />
+                  <span class="swatch swatch-brown"></span>
+                  <span>काले / भूरे गोल धब्बे (झुलसा)</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="white_powder" />
+                  <span class="swatch swatch-white"></span>
+                  <span>सफेद चूर्ण जैसा पाउडर</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="curl_mosaic" />
+                  <span class="swatch swatch-curl"></span>
+                  <span>पत्ती मुड़ना / सिकुड़ना</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="holes_chewed" />
+                  <span class="swatch swatch-holes"></span>
+                  <span>पत्ती में छेद / कटे किनारे</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="wilting_rot" />
+                  <span class="swatch swatch-wilt"></span>
+                  <span>पौधा मुरझाना / जड़ गलन</span>
+                </label>
+                <label class="symptom-tile">
+                  <input type="radio" name="symptomColor" value="tip_burn" />
+                  <span class="swatch swatch-tip"></span>
+                  <span>किनारों से पत्ती जलना</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              <span>🔬</span>
+              <span data-i18n="btnDiagnose">रोग की जांच करें</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="card diagnosis-card" id="diagnosisResult">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FERTILIZER & IRRIGATION CALCULATOR -->
+    <section id="tab-calculator" class="tab-panel">
+      <div class="two-col-layout">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 data-i18n="calcHeading">खाद और सिंचाई कैलकुलेटर</h2>
+              <p class="muted" data-i18n="calcSubheading">बीघा या एकड़ के अनुसार सटीक खाद (NPK), बैग और पानी की गणना</p>
+            </div>
+            <span class="badge badge-green">Vanilla JS Logic</span>
+          </div>
+
+          <form id="calcForm" class="stack-form">
+            <div class="form-group">
+              <label for="calcCrop" data-i18n="calcSelectCrop">फसल चुनें</label>
+              <select id="calcCrop">
+                <option value="wheat">गेहूँ (Wheat)</option>
+                <option value="rice">धान (Paddy / Rice)</option>
+                <option value="maize">मक्का (Maize)</option>
+                <option value="mustard">सरसों (Mustard)</option>
+                <option value="cotton">कपास (Cotton)</option>
+                <option value="sugarcane">गन्ना (Sugarcane)</option>
+                <option value="soybean">सोयाबीन (Soybean)</option>
+                <option value="potato">आलू (Potato)</option>
+                <option value="tomato">टमाटर (Tomato)</option>
+                <option value="onion">प्याज (Onion)</option>
+              </select>
+            </div>
+
+            <div class="split-row">
+              <div class="form-group">
+                <label for="calcArea" data-i18n="calcArea">खेत का क्षेत्रफल</label>
+                <input type="number" id="calcArea" min="0.1" step="0.1" value="2" required />
+              </div>
+
+              <div class="form-group">
+                <label for="calcUnit" data-i18n="calcUnit">इकाई (Unit)</label>
+                <select id="calcUnit">
+                  <option value="acre">एकड़ (Acre)</option>
+                  <option value="bigha_up">बीघा - UP/MP/रॉज. मानक (1 एकड़ ≈ 1.6 बीघा)</option>
+                  <option value="bigha_east">बीघा - बिहार/बंगाल (1 एकड़ ≈ 3 बीघा)</option>
+                  <option value="hectare">हेक्टेयर (1 हेक्टेयर = 2.47 एकड़)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="split-row">
+              <div class="form-group">
+                <label for="calcSoil" data-i18n="calcSoil">मिट्टी की उर्वरता</label>
+                <select id="calcSoil">
+                  <option value="medium">मध्यम (Medium Fertility)</option>
+                  <option value="low">कमज़ोर (Low - +20% खाद)</option>
+                  <option value="high">अच्छी (High - -15% खाद)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="calcIrrigation" data-i18n="calcIrrigation">सिंचाई प्रणाली</label>
+                <select id="calcIrrigation">
+                  <option value="flood">सामान्य / क्यारी सिंचाई (Flood)</option>
+                  <option value="drip">ड्रिप / टपक सिंचाई (Drip - 40% पानी बचत)</option>
+                  <option value="sprinkler">फव्वारा / स्प्रिंकलर (25% पानी बचत)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              <span>📐</span>
+              <span data-i18n="btnCalculate">खाद व पानी की गणना करें</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="card" id="calcResult">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AI KISAN MITRA CHAT -->
+    <section id="tab-kisanai" class="tab-panel">
+      <div class="card chat-shell">
+        <div class="card-header chat-header">
+          <div class="chat-persona">
+            <div class="avatar-bot">🌾</div>
+            <div>
+              <h2 data-i18n="aiHeading">AI कृषि सलाहकार (किसान मित्र)</h2>
+              <p class="muted" data-i18n="aiSubheading">खेती, MSP, मौसम, बीज, कीट और सरकारी योजनाओं से जुड़ा कोई भी सवाल पूछें</p>
+            </div>
+          </div>
+          <span class="badge badge-green" id="chatModeLabel">Smart Offline + Live Search</span>
+        </div>
+
+        <div class="chat-suggestions" id="chatSuggestions">
+          <button type="button" class="chip chat-q" data-q="गेहूँ में पहला पानी कब दें और कितनी खाद डालें?">गेहूँ में पहला पानी व खाद?</button>
+          <button type="button" class="chip chat-q" data-q="PM किसान सम्मान निधि और KCC लोन की जानकारी दें">PM किसान और KCC लोन</button>
+          <button type="button" class="chip chat-q" data-q="प्याज और टमाटर में झुलसा रोग कैसे रोकें?">टमाटर में झुलसा रोग?</button>
+          <button type="button" class="chip chat-q" data-q="जैविक खाद जीवामृत और नीमास्त्र कैसे बनाएं?">जीवामृत / जैविक खाद विधि</button>
+          <button type="button" class="chip chat-q" data-q="आज का धान और गेहूँ का MSP भाव क्या है?">नया MSP भाव</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <form id="chatForm" class="chat-input-bar">
+          <input type="text" id="chatInput" placeholder="अपना सवाल यहाँ लिखें (जैसे: सरसों में माहू कीट का इलाज)..." required />
+          <button type="submit" class="btn btn-primary">
+            <span data-i18n="btnSend">पूछें</span>
+            <span>➤</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <p data-i18n="footerNote">
+        नोट: ऑफलाइन मोड में संदर्भ मंडी भाव दिखाए जाते हैं। ताज़ा सरकारी मंडी भाव के लिए प्रत्येक परिणाम के साथ दिए गए Agmarknet / e-NAM लाइव लिंक का उपयोग करें।
+      </p>
+      <p class="footer-links">
+        <a href="https://agmarknet.gov.in/" target="_blank" rel="noopener">Agmarknet.gov.in</a> •
+        <a href="https://enam.gov.in/" target="_blank" rel="noopener">e-NAM Portal</a> •
+        <a href="https://farmer.gov.in/" target="_blank" rel="noopener">Farmer Portal</a>
+      </p>
+    </div>
+  </footer>
+
+  <!-- Optional Live AI Settings Modal -->
+  <div id="apiModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle" data-i18n="modalHeading">लाइव AI वेब सर्च सेटिंग (वैकल्पिक)</h3>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">
+          यह वेबसाइट <strong>बिना इंटरनेट या API Key के भी</strong> पूरी तरह काम करती है। लेकिन यदि आप मंडी भाव और किसान मित्र चैट में <strong>रियल-टाइम Google Search + AI</strong> चाहते हैं, तो अपनी Gemini API Key यहाँ सेव कर सकते हैं (यह केवल आपके ब्राउज़र में सुरक्षित रहती है):
+        </p>
+        <div class="form-group mt-12">
+          <label for="geminiKeyInput">Google Gemini API Key (Optional)</label>
+          <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." />
+        </div>
+        <div class="modal-actions">
+          <button id="clearApiBtn" class="btn btn-outline" type="button">Key हटाएँ (Offline Mode)</button>
+          <button id="saveApiBtn" class="btn btn-primary" type="button">सेव करें</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
